@@ -13,10 +13,8 @@ import (
 )
 
 type MongoDB struct {
-	client      *mongo.Client
-	collection  *mongo.Collection
-	updateQuery bson.D
-	queryStatus bool
+	client     *mongo.Client
+	collection *mongo.Collection
 }
 
 // InitDB start the mongoDB connection initializing the client and collection pointers.
@@ -206,34 +204,25 @@ func (m *MongoDB) IncreaseSanction(userID string, reason string, mod string, mod
 	return user, nil
 }
 
-func (m *MongoDB) UpdateUser(userID string) *dBError {
-	if !m.queryStatus {
+func (m *MongoDB) UpdateUser(userID string, fields []UpdateField) *dBError {
+	if len(fields) == 0 {
 		return &dBError{Code: WrongParametersCode, Message: WrongParametersMessage}
+	}
+	updateQuery := bson.D{}
+	for _, f := range fields {
+		updateQuery = append(updateQuery, bson.E{Key: f.Op, Value: bson.D{{Key: f.Key, Value: f.Value}}})
 	}
 	filter := bson.M{
 		"userID": userID,
 	}
-	ur, err := m.collection.UpdateOne(context.TODO(), filter, m.updateQuery)
+	ur, err := m.collection.UpdateOne(context.TODO(), filter, updateQuery)
 	if err != nil {
 		return &dBError{Code: DatabaseErrorCode, Message: err.Error()}
 	}
 	if ur.MatchedCount == 0 {
 		return &dBError{Code: UserNotFoundCode, Message: UserNotFoundMessage}
 	}
-	m.ClearUpdateQuery()
 	return nil
-}
-
-func (m *MongoDB) AddToUpdateQuery(t string, key string, value string) {
-	d := bson.D{{Key: key, Value: value}}
-	e := bson.E{Key: t, Value: d}
-	m.updateQuery = append(m.updateQuery, e)
-	m.queryStatus = true
-}
-
-func (m *MongoDB) ClearUpdateQuery() {
-	m.updateQuery = bson.D{}
-	m.queryStatus = false
 }
 
 func (m *MongoDB) ModifyVxp(userID string, vxp int) (int, *dBError) {

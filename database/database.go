@@ -29,12 +29,18 @@ type Databse interface {
 	AddJoinDate(userID string, date time.Time) *dBError
 	AddLeaveDate(userID string, date time.Time) *dBError
 	IncreaseSanction(userID string, reason string, mod string, modName string, command string) (models.User, *dBError)
-	UpdateUser(userID string) *dBError
-	AddToUpdateQuery(t string, key string, value string)
-	ClearUpdateQuery()
+	UpdateUser(userID string, fields []UpdateField) *dBError
 	ModifyVxp(userID string, vxp int) (int, *dBError)
 	SetVxp(userID string, vxp int) *dBError
 	ResetVxpDay(userID string, today int64) *dBError
+}
+
+// UpdateField is one change to apply in UpdateUser, e.g. {Op: "$set", Key: "nickname", Value: "x"}.
+// Each call builds its own list, so concurrent handlers never share update state.
+type UpdateField struct {
+	Op    string
+	Key   string
+	Value string
 }
 
 type dBError struct {

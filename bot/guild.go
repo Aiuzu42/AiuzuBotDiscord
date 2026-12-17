@@ -41,6 +41,15 @@ func IsMod(roles []string, userID string) bool {
 	return arrayFindIfExists(roles, modRoles)
 }
 
+// memberRoles returns the member's roles, or nil when there is no member
+// (webhook and some system messages arrive without one).
+func memberRoles(m *discordgo.Member) []string {
+	if m == nil {
+		return nil
+	}
+	return m.Roles
+}
+
 func arrayFindIfExists(a []string, b []string) bool {
 	for _, ea := range a {
 		for _, eb := range b {

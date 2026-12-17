@@ -32,7 +32,7 @@ var (
 
 // Commands handler job is to pasrse new messages to update the user data and execute bot commands if appropiate.
 func CommandsHandler(s *discordgo.Session, m *discordgo.MessageCreate) {
-	if m.Author.ID == s.State.User.ID {
+	if m.Author == nil || (s.State.User != nil && m.Author.ID == s.State.User.ID) {
 		return
 	}
 	if m.GuildID == "" {
@@ -108,7 +108,7 @@ func CommandsHandler(s *discordgo.Session, m *discordgo.MessageCreate) {
 			case "setVxp":
 				setVxpCommand(s, m, args)
 			default:
-				if IsMod(m.Member.Roles, m.Author.ID) {
+				if IsMod(memberRoles(m.Member), m.Author.ID) {
 					sendMessage(s, m.ChannelID, "El comando que intentas usar no existe.", "[CommandsHandler][0]")
 				}
 			}
@@ -130,7 +130,7 @@ func sayCommand(s *discordgo.Session, originCh string, tarCh string, id string, 
 }
 
 func customSayCommand(s *discordgo.Session, m *discordgo.MessageCreate, tarCh string, st string) {
-	if !IsMod(m.Member.Roles, m.Author.ID) {
+	if !IsMod(memberRoles(m.Member), m.Author.ID) {
 		log.Warn("[customSayCommand]User: " + m.Author.ID + " tried to use command customSayCommand without permission.")
 		sendMessage(s, m.ChannelID, NO_AUTH, "[customSayCommand][0]")
 		return
@@ -164,7 +164,7 @@ func updateUserData(s *discordgo.Session, m *discordgo.MessageCreate) {
 		}
 		reset := false
 		if m.Member != nil {
-			mult, reset = calculateVxp(m.Member.Roles, m.ChannelID, user.DayVxp, user.VxpToday)
+			mult, reset = calculateVxp(memberRoles(m.Member), m.ChannelID, user.DayVxp, user.VxpToday)
 		}
 		if reset {
 			dbErr := repo.ResetVxpDay(m.Author.ID, newToday())
@@ -191,7 +191,7 @@ func updateUserData(s *discordgo.Session, m *discordgo.MessageCreate) {
 	if !m.Author.Bot && config.Config.Vxp.Active {
 		rol, toDelete, ups := caluclateRolUpgrade(user.Vxp, mult)
 		if ups && m.Member != nil {
-			go setNewRoles(s, m.GuildID, m.Author.ID, rol, toDelete, m.Member.Roles)
+			go setNewRoles(s, m.GuildID, m.Author.ID, rol, toDelete, memberRoles(m.Member))
 		}
 	}
 }
@@ -211,7 +211,7 @@ func newUser(m *discordgo.MessageCreate) (models.User, error) {
 }
 
 func fullDetailsCommand(s *discordgo.Session, m *discordgo.MessageCreate, args []string) {
-	if !IsMod(m.Member.Roles, m.Author.ID) {
+	if !IsMod(memberRoles(m.Member), m.Author.ID) {
 		log.Warn("[fullDetailsCommand]User: " + m.Author.ID + " tried to use command fullDetails without permission.")
 		sendMessage(s, m.ChannelID, NO_AUTH, "[fullDetailsCommand][0]")
 		return
@@ -261,7 +261,7 @@ func sendMessage(s *discordgo.Session, channelID string, msg string, logMsg stri
 }
 
 func setGameStatus(s *discordgo.Session, m *discordgo.MessageCreate, args []string) {
-	if !IsAdmin(m.Member.Roles, m.Author.ID) {
+	if !IsAdmin(memberRoles(m.Member), m.Author.ID) {
 		log.Warn("[setGameStatus]User: " + m.Author.ID + " tried to use command setGameStatus without permission.")
 		sendMessage(s, m.ChannelID, NO_AUTH, "[setGameStatus][0]")
 		return
@@ -283,7 +283,7 @@ func setGameStatus(s *discordgo.Session, m *discordgo.MessageCreate, args []stri
 }
 
 func setListenStatus(s *discordgo.Session, m *discordgo.MessageCreate, args []string) {
-	if !IsAdmin(m.Member.Roles, m.Author.ID) {
+	if !IsAdmin(memberRoles(m.Member), m.Author.ID) {
 		log.Warn("[setListenStatus]User: " + m.Author.ID + " tried to use command setListenStatus without permission.")
 		return
 	}
@@ -304,7 +304,7 @@ func setListenStatus(s *discordgo.Session, m *discordgo.MessageCreate, args []st
 }
 
 func setStreamStatus(s *discordgo.Session, m *discordgo.MessageCreate, args []string) {
-	if !IsAdmin(m.Member.Roles, m.Author.ID) {
+	if !IsAdmin(memberRoles(m.Member), m.Author.ID) {
 		log.Warn("[setStreamStatus]User: " + m.Author.ID + " tried to use command setStreamStatus without permission.")
 		return
 	}
@@ -377,7 +377,7 @@ func syncDatabase(s *discordgo.Session, m *discordgo.MessageCreate) {
 }
 
 func sancionCommand(s *discordgo.Session, m *discordgo.MessageCreate, st string) {
-	if !IsMod(m.Member.Roles, m.Author.ID) {
+	if !IsMod(memberRoles(m.Member), m.Author.ID) {
 		log.Warn("[sancionCommand]User: " + m.Author.ID + " tried to use command sancionCommand without permission.")
 		return
 	}
@@ -419,9 +419,9 @@ func ayudaCommand(s *discordgo.Session, m *discordgo.MessageCreate, st string) {
 	var level int
 	if IsOwner(m.Author.ID) {
 		level = 3
-	} else if IsAdmin(m.Member.Roles, m.Author.ID) {
+	} else if IsAdmin(memberRoles(m.Member), m.Author.ID) {
 		level = 2
-	} else if IsMod(m.Member.Roles, m.Author.ID) {
+	} else if IsMod(memberRoles(m.Member), m.Author.ID) {
 		level = 1
 	} else {
 		level = 0
@@ -570,7 +570,7 @@ func ayudaCommand(s *discordgo.Session, m *discordgo.MessageCreate, st string) {
 }
 
 func actualizarCommand(s *discordgo.Session, m *discordgo.MessageCreate, st string) {
-	if !IsMod(m.Member.Roles, m.Author.ID) {
+	if !IsMod(memberRoles(m.Member), m.Author.ID) {
 		log.Warn("[actualizarCommand]User: " + m.Author.ID + " tried to use command actualizarCommand without permission.")
 		sendMessage(s, m.ChannelID, NO_AUTH, "[actualizarCommand][0]")
 		return
@@ -614,7 +614,7 @@ func convertToSuggestion(s *discordgo.Session, m *discordgo.MessageCreate) {
 }
 
 func createdDateCommand(s *discordgo.Session, m *discordgo.MessageCreate, args []string) {
-	if !IsMod(m.Member.Roles, m.Author.ID) {
+	if !IsMod(memberRoles(m.Member), m.Author.ID) {
 		log.Warn("[createdDateCommand]User: " + m.Author.ID + " tried to use command createdDate without permission.")
 		sendMessage(s, m.ChannelID, NO_AUTH, "[createdDateCommand][0]")
 		return
@@ -638,7 +638,7 @@ func createdDateCommand(s *discordgo.Session, m *discordgo.MessageCreate, args [
 }
 
 func versionCommand(s *discordgo.Session, m *discordgo.MessageCreate, args []string) {
-	if !IsMod(m.Member.Roles, m.Author.ID) {
+	if !IsMod(memberRoles(m.Member), m.Author.ID) {
 		log.Warn("[versionCommand]User: " + m.Author.ID + " tried to use command version without permission.")
 		sendMessage(s, m.ChannelID, NO_AUTH, "[versionCommand][0]")
 		return
@@ -654,7 +654,7 @@ func versionCommand(s *discordgo.Session, m *discordgo.MessageCreate, args []str
 }
 
 func startYtCommand(s *discordgo.Session, m *discordgo.MessageCreate, args []string) {
-	if !IsAdmin(m.Member.Roles, m.Author.ID) {
+	if !IsAdmin(memberRoles(m.Member), m.Author.ID) {
 		log.Warn("[startYtCommand]User: " + m.Author.ID + " tried to use command startYt without permission.")
 		sendMessage(s, m.ChannelID, NO_AUTH, "[startYtCommand][0]")
 		return
@@ -698,7 +698,7 @@ func startYtCommand(s *discordgo.Session, m *discordgo.MessageCreate, args []str
 }
 
 func stopYtCommand(s *discordgo.Session, m *discordgo.MessageCreate) {
-	if !IsAdmin(m.Member.Roles, m.Author.ID) {
+	if !IsAdmin(memberRoles(m.Member), m.Author.ID) {
 		log.Warn("[stopYtCommand]User: " + m.Author.ID + " tried to use command stopYt without permission.")
 		sendMessage(s, m.ChannelID, NO_AUTH, "[stopYtCommand][0]")
 		return
@@ -731,7 +731,7 @@ func stopYtCommand(s *discordgo.Session, m *discordgo.MessageCreate) {
 }
 
 func dmCommand(s *discordgo.Session, m *discordgo.MessageCreate, st string) {
-	if !IsMod(m.Member.Roles, m.Author.ID) {
+	if !IsMod(memberRoles(m.Member), m.Author.ID) {
 		log.Warn("[dmCommand]User: " + m.Author.ID + " tried to use command dmCommand without permission.")
 		return
 	}
@@ -754,7 +754,7 @@ func dmCommand(s *discordgo.Session, m *discordgo.MessageCreate, st string) {
 }
 
 func modifyVxpCommand(s *discordgo.Session, m *discordgo.MessageCreate, args []string) {
-	if !IsMod(m.Member.Roles, m.Author.ID) {
+	if !IsMod(memberRoles(m.Member), m.Author.ID) {
 		log.Warn("[modifyVxpCommand]User: " + m.Author.ID + " tried to use command modifyVxpCommand without permission.")
 		return
 	}
@@ -794,7 +794,7 @@ func modifyVxpCommand(s *discordgo.Session, m *discordgo.MessageCreate, args []s
 	}
 }
 func setVxpCommand(s *discordgo.Session, m *discordgo.MessageCreate, args []string) {
-	if !IsMod(m.Member.Roles, m.Author.ID) {
+	if !IsMod(memberRoles(m.Member), m.Author.ID) {
 		log.Warn("[setVxpCommand]User: " + m.Author.ID + " tried to use command setVxpCommand without permission.")
 		return
 	}
@@ -823,6 +823,7 @@ func setVxpCommand(s *discordgo.Session, m *discordgo.MessageCreate, args []stri
 }
 
 func setNewRoles(s *discordgo.Session, guildId string, userId string, rol string, toDelete []string, roles []string) {
+	defer LogPanic("setNewRoles")
 	newRoles := setupRolUpgrade(rol, toDelete, roles)
 	_, err := s.GuildMemberEdit(guildId, userId, &discordgo.GuildMemberParams{Roles: &newRoles})
 	if err != nil {
@@ -837,7 +838,11 @@ func setNewRoles(s *discordgo.Session, guildId string, userId string, rol string
 }
 
 func hackTrapProcess(s *discordgo.Session, m *discordgo.MessageCreate) {
-	if IsOwner(m.Author.ID) || IsMod(m.Member.Roles, m.Author.ID) || IsAdmin(m.Member.Roles, m.Author.ID) {
+	// Webhook messages have no member to kick or DM.
+	if m.WebhookID != "" {
+		return
+	}
+	if IsOwner(m.Author.ID) || IsMod(memberRoles(m.Member), m.Author.ID) || IsAdmin(memberRoles(m.Member), m.Author.ID) {
 		return
 	}
 	err := s.ChannelMessageDelete(m.ChannelID, m.ID)

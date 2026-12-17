@@ -11,7 +11,7 @@ import (
 
 // NewMemberHandler is the handler that performs tasks when a new member is added to the guild.
 func NewMemberHandler(s *discordgo.Session, m *discordgo.GuildMemberAdd) {
-	if m.GuildID != config.Config.Server {
+	if m.GuildID != config.Config.Server || m.Member == nil || m.Member.User == nil {
 		return
 	}
 	_, dbErr := repo.GetUser(m.Member.User.ID, "")
@@ -40,7 +40,7 @@ func NewMemberHandler(s *discordgo.Session, m *discordgo.GuildMemberAdd) {
 
 // MemberLeaveHandler is the handler that performs tasks when a member is removed from the guild.
 func MemberLeaveHandler(s *discordgo.Session, m *discordgo.GuildMemberRemove) {
-	if m.GuildID != config.Config.Server {
+	if m.GuildID != config.Config.Server || m.Member == nil || m.Member.User == nil {
 		return
 	}
 	msg := m.User.Username + "#" + m.User.Discriminator + " abandonó el servidor. ID: " + m.User.ID
@@ -75,7 +75,7 @@ func MemberLeaveHandler(s *discordgo.Session, m *discordgo.GuildMemberRemove) {
 }
 
 func MemberUpdateHandler(s *discordgo.Session, m *discordgo.GuildMemberUpdate) {
-	if m.GuildID != config.Config.Server {
+	if m.GuildID != config.Config.Server || m.Member == nil || m.Member.User == nil {
 		return
 	}
 	_, err := updateUserNames(m.Member.User.ID, m.Member.Nick, m.Member.User.Username, m.Member.User.Discriminator)
