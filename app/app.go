@@ -33,10 +33,10 @@ func StartApp() {
 		log.Fatal("[StartApp]Error selecting repository: " + err.Error())
 	}
 	AppSession.b.Identify.Intents = discordgo.IntentsAll
-	AppSession.b.AddHandler(bot.CommandsHandler)
-	AppSession.b.AddHandler(bot.NewMemberHandler)
-	AppSession.b.AddHandler(bot.MemberLeaveHandler)
-	AppSession.b.AddHandler(bot.MemberUpdateHandler)
+	AppSession.b.AddHandler(bot.Safe("CommandsHandler", bot.CommandsHandler))
+	AppSession.b.AddHandler(bot.Safe("NewMemberHandler", bot.NewMemberHandler))
+	AppSession.b.AddHandler(bot.Safe("MemberLeaveHandler", bot.MemberLeaveHandler))
+	AppSession.b.AddHandler(bot.Safe("MemberUpdateHandler", bot.MemberUpdateHandler))
 	err = AppSession.b.Open()
 	if err != nil {
 		log.Fatal("[StartApp]Error opening Discord websocket connection: " + err.Error())

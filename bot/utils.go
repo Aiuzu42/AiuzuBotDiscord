@@ -17,28 +17,28 @@ const (
 )
 
 func updateUserNames(id string, n string, un string, d string) (bool, error) {
-	updated := false
 	u, dbErr := repo.GetUser(id, "")
 	if dbErr != nil && dbErr.Code == database.UserNotFoundCode {
 		return false, errors.New("[updateUserNames]User updated but not found [" + id + "]")
 	} else if dbErr != nil {
 		return false, errors.New("[updateUserNames]Database error getting info: " + dbErr.Message)
 	}
-	repo.ClearUpdateQuery()
+	var fields []database.UpdateField
 	if n != u.Nickname {
-		updated = true
-		repo.AddToUpdateQuery("$set", "nickname", n)
-		repo.AddToUpdateQuery("$push", "oldNicknames", u.Nickname)
+		fields = append(fields,
+			database.UpdateField{Op: "$set", Key: "nickname", Value: n},
+			database.UpdateField{Op: "$push", Key: "oldNicknames", Value: u.Nickname})
 	}
 	full := un + "#" + d
 	if full != u.FullName {
-		updated = true
-		repo.AddToUpdateQuery("$set", "name", un)
-		repo.AddToUpdateQuery("$set", "fullName", full)
-		repo.AddToUpdateQuery("$push", "oldNames", u.FullName)
+		fields = append(fields,
+			database.UpdateField{Op: "$set", Key: "name", Value: un},
+			database.UpdateField{Op: "$set", Key: "fullName", Value: full},
+			database.UpdateField{Op: "$push", Key: "oldNames", Value: u.FullName})
 	}
+	updated := len(fields) > 0
 	if updated {
-		dbErr = repo.UpdateUser(id)
+		dbErr = repo.UpdateUser(id, fields)
 		if dbErr != nil {
 			return false, errors.New("[updateUserNames]Database error updating: " + dbErr.Message)
 		}

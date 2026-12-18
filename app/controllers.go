@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/aiuzu42/AiuzuBotDiscord/bot"
 	"github.com/aiuzu42/AiuzuBotDiscord/config"
 
 	log "github.com/sirupsen/logrus"
@@ -273,6 +274,7 @@ func errorEditMessageEmbedController(w http.ResponseWriter, e EmbedMessage, cID 
 }
 
 func sendMessageDelayed(m Message, min int) {
+	defer bot.LogPanic("sendMessageDelayed")
 	time.Sleep(time.Duration(min) * time.Minute)
 	err := AppSession.SendMessage(m)
 	if err != nil {
@@ -281,6 +283,7 @@ func sendMessageDelayed(m Message, min int) {
 }
 
 func sendMessageEmbedDelayed(em EmbedMessage, min int) {
+	defer bot.LogPanic("sendMessageEmbedDelayed")
 	time.Sleep(time.Duration(min) * time.Minute)
 	err := AppSession.SendMessageEmbed(em)
 	if err != nil {
